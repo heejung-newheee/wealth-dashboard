@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko" data-palette="#2a78d6,#eb6834">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재테크 대시보드</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --plane: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --up: #006300;
+    --wash: rgba(42,120,214,0.08);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --plane: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5;
+    --good: #0ca30c;
+    --up: #0ca30c;
+    --wash: rgba(57,135,229,0.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--plane); color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px; line-height: 1.5;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 64px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-secondary);
+  }
+  #themeBtn {
+    margin-left: auto; font: inherit; font-size: 12px; cursor: pointer;
+    background: var(--surface-1); color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+  }
+  .notice {
+    margin: 14px 0 20px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-1);
+    color: var(--text-secondary); font-size: 12.5px;
+  }
+  .notice b { color: var(--text-primary); }
+  nav { display: flex; gap: 4px; border-bottom: 1px solid var(--grid); margin-bottom: 20px; }
+  nav button {
+    font: inherit; cursor: pointer; background: none; border: none;
+    padding: 9px 14px; color: var(--text-secondary);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  nav button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); font-weight: 600; }
+  .panel { display: none; } .panel.on { display: block; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 4px; }
+  .card p.sub { margin: 0 0 14px; color: var(--text-secondary); font-size: 12.5px; }
+  .grid { display: grid; gap: 12px; }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  input, select {
+    font: inherit; width: 100%; padding: 7px 9px; border-radius: 8px;
+    border: 1px solid var(--axis); background: var(--surface-1); color: var(--text-primary);
+  }
+  .hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .hero .fig { font-size: 34px; font-weight: 650; letter-spacing: -0.01em; }
+  .hero .unit { font-size: 15px; color: var(--text-secondary); }
+  .tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .tile .k { font-size: 11.5px; color: var(--text-secondary); }
+  .tile .v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .tile .n { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .tile .n.up { color: var(--up); } .tile .n.down { color: var(--critical); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 8px; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 11.5px; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:hover { background: var(--wash); }
+  .up { color: var(--up); } .down { color: var(--critical); }
+  .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .strip { display: flex; gap: 8px; flex-wrap: wrap; }
+  .strip .m { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; min-width: 108px; }
+  .strip .m .k { font-size: 11px; color: var(--text-secondary); }
+  .strip .m .v { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sig { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .sig .head { display: flex; align-items: baseline; gap: 8px; }
+  .sig .name { font-weight: 600; }
+  .sig .count { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
+  .rule { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: baseline;
+          font-size: 12.5px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .rule .base { color: var(--muted); }
+  .rule .act { font-weight: 600; min-width: 86px; text-align: right; }
+  .foot { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+  .chartbox { position: relative; }
+  #tip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .08s;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 5;
+  }
+  details { margin-top: 10px; } summary { cursor: pointer; font-size: 12.5px; color: var(--text-secondary); }
+  .warnbox { border-left: 3px solid var(--warning); padding: 8px 12px; margin-top: 12px;
+             background: var(--wash); border-radius: 0 8px 8px 0; font-size: 12.5px; }
+  .critbox { border-left: 3px solid var(--critical); }
+  .okbox { border-left: 3px solid var(--good); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>재테크 대시보드</h1>
+    <span class="badge" id="freshBadge">데이터 확인 중…</span>
+    <button id="themeBtn">다크 모드</button>
+  </header>
+
+  <div class="notice" id="dataNotice"></div>
+
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-t="goal">내집마련 트래커</button>
+    <button role="tab" aria-selected="false" data-t="rate">금리 비교</button>
+    <button role="tab" aria-selected="false" data-t="stock">주식 대시보드</button>
+  </nav>
+
+  <!-- ── 내집마련 ─────────────────────────────────────── -->
+  <section class="panel on" id="p-goal">
+    <div class="card">
+      <h2>목표 설정</h2>
+      <p class="sub">필요 현금 = 집값 − 대출액 + 취득세·중개보수 등 부대비용</p>
+      <div class="grid g3">
+        <div><label>목표 시점</label><input type="month" id="gDate" value="2027-12"></div>
+        <div><label>필요 현금 (만원)</label><input type="number" id="gTarget" value="15000" step="500"></div>
+        <div><label>현재 자산 (만원)</label><input type="number" id="gNow" value="8000" step="100"></div>
+        <div><label>월 저축액 (만원)</label><input type="number" id="gSave" value="300" step="10"></div>
+        <div><label>예상 연 수익률 (%)</label><input type="number" id="gRate" value="5" step="0.5"></div>
+        <div><label>이 중 주식 비중 (%)</label><input type="number" id="gStock" value="45" step="5"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="goalHead">목표 시점 예상 자산</h2>
+      <p class="sub" id="goalSub"></p>
+      <div class="hero"><span class="fig" id="goalFig">—</span><span class="unit" id="goalUnit"></span></div>
+      <div id="goalVerdict"></div>
+
+      <figure style="margin-top:18px">
+        <figcaption>월별 예상 자산 추이 — 점선은 목표 금액</figcaption>
+        <div class="chartbox">
+          <svg id="chart" width="100%" viewBox="0 0 720 260" role="img" aria-label="월별 예상 자산 추이"></svg>
+          <div id="tip"></div>
+        </div>
+      </figure>
+
+      <details>
+        <summary>표로 보기 (6개월 단위)</summary>
+        <table id="goalTable"><thead><tr><th>시점</th><th>예상 자산</th><th>목표 대비</th></tr></thead><tbody></tbody></table>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>시나리오 비교</h2>
+      <p class="sub">수익률 가정만 바꿨을 때의 목표 시점 자산</p>
+      <div class="grid g3" id="scenarios"></div>
+    </div>
+  </section>
+
+  <!-- ── 금리 비교 ─────────────────────────────────────── -->
+  <section class="panel" id="p-rate">
+    <div class="card">
+      <h2>시드 금액</h2>
+      <p class="sub">이자소득세 15.4%(소득세 14% + 지방소득세 1.4%) 차감 후 1년 실수령 이자로 정렬합니다.</p>
+      <div class="grid g2">
+        <div><label>예치 금액 (만원)</label><input type="number" id="rSeed" value="8000" step="500"></div>
+        <div><label>예치 기간 (개월)</label><input type="number" id="rMonths" value="12" step="1"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>파킹통장 비교 <span class="badge" id="parkBadge">—</span></h2>
+      <p class="sub">한도 구간을 반영한 <b>유효 금리</b>가 핵심입니다. 표면 금리만 보면 실수합니다.</p>
+      <table id="rateTable">
+        <thead><tr>
+          <th>상품 (예시)</th><th>기본 금리</th><th>우대 한도</th><th>초과분 금리</th>
+          <th>유효 금리</th><th>세후 이자</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="foot">유효 금리 = 실제 받는 이자 ÷ 예치 금액. 한도를 넘긴 금액은 초과분 금리가 적용되어 유효 금리가 떨어집니다.</div>
+    </div>
+
+    <div class="card">
+      <h2>정기예금 비교 <span class="badge" id="depBadge">—</span></h2>
+      <p class="sub">금융감독원 오픈API 자동 수집. 최고금리는 우대조건을 모두 충족했을 때의 값이므로
+        <b>기본금리</b>를 먼저 보세요.</p>
+      <div style="max-width:220px;margin-bottom:12px">
+        <label>예치 기간</label>
+        <select id="dTerm"><option value="6">6개월</option><option value="12" selected>12개월</option>
+          <option value="24">24개월</option><option value="36">36개월</option></select>
+      </div>
+      <table id="depTable">
+        <thead><tr><th>은행</th><th>상품</th><th>기본금리</th><th>최고금리</th><th>세후 이자(기본금리)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>분산 배치 제안</h2>
+      <p class="sub">금리 높은 상품의 우대 한도부터 채우는 단순 배분입니다.</p>
+      <table id="splitTable">
+        <thead><tr><th>상품</th><th>배치 금액</th><th>적용 금리</th><th>세후 이자</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="splitSummary" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ── 주식 ─────────────────────────────────────── -->
+  <section class="panel" id="p-stock">
+    <div class="card">
+      <h2>거시 지표 <span class="badge" id="macroBadge">—</span></h2>
+      <p class="sub">판단의 맥락으로만 봅니다. 여기서 매매 신호를 자동 도출하지 않습니다.</p>
+      <div class="strip" id="macro"></div>
+    </div>
+
+    <div class="card">
+      <h2>보유 현황</h2>
+      <p class="sub">이 브라우저에만 저장됩니다(localStorage). 서버로 전송되지 않습니다.
+        현재가는 3주차에 시세 수집을 붙이기 전까지 직접 입력합니다.</p>
+      <table id="holdTable">
+        <thead><tr><th>종목</th><th>수량</th><th>평균단가</th><th>현재가</th><th>평가금액</th><th>손익</th><th>비중</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="grid" style="grid-template-columns:1.4fr 1fr 1fr 1fr auto; gap:8px; margin-top:12px; align-items:end">
+        <div><label>종목명</label><input id="hName" placeholder="예: 삼성전자"></div>
+        <div><label>수량</label><input id="hQty" type="number" min="0"></div>
+        <div><label>평균단가</label><input id="hAvg" type="number" min="0"></div>
+        <div><label>현재가</label><input id="hCur" type="number" min="0"></div>
+        <button id="hAdd" style="font:inherit;cursor:pointer;padding:7px 14px;border-radius:8px;
+          border:1px solid var(--axis);background:var(--surface-1);color:var(--text-primary)">추가</button>
+      </div>
+      <div id="holdSummary" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>내가 정한 규칙 감시</h2>
+      <p class="sub">앱은 "추천"하지 않습니다. 조건 충족 여부와 <b>실제 수치</b>를 나란히 보여주고 판단은 희정님이 합니다.</p>
+      <div id="signals"></div>
+      <div class="foot">기준선을 통과했다는 사실이 수익을 뜻하지 않습니다. 규칙을 신뢰하기 전에 백테스트(승률·최대 낙폭)를 먼저 붙이세요.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ── 유틸 ─────────────────────────────── */
+const TAX = 0.154;                       // 이자·배당 소득세 15.4%
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const pct = (n, d = 2) => n.toFixed(d) + '%';
+const eok = n => {                        // 만원 → 사람이 읽는 단위
+  const e = Math.floor(Math.abs(n) / 10000), m = Math.round(Math.abs(n) % 10000);
+  const s = n < 0 ? '-' : '';
+  return e ? `${s}${e}억 ${m ? won(m) + '만원' : ''}`.trim() : `${s}${won(m)}만원`;
+};
+const axisFmt = n => n >= 10000 ? (n / 10000).toFixed(1) + '억' : won(n) + '만';   // 축 라벨용 짧은 표기
+const TODAY = new Date();
+const BASE = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);        // 시뮬레이션 기준월
+const atMonth = i => new Date(BASE.getFullYear(), BASE.getMonth() + i, 1);
+const ymLabel = d => `${d.getFullYear()}.${d.getMonth() + 1}`;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+/* ── 탭 ─────────────────────────────── */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+});
+const tBtn = document.getElementById('themeBtn');
+tBtn.onclick = () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  tBtn.textContent = dark ? '다크 모드' : '라이트 모드';
+  drawGoal();
+};
+
+/* ── 기능 3: 내집마련 트래커 ─────────────────────────────── */
+function monthsUntil(ym) {
+  const [y, m] = (ym || '').split('-').map(Number);
+  if (!y || !m) return 12;
+  return Math.max(1, (y - BASE.getFullYear()) * 12 + (m - 1 - BASE.getMonth()));
+}
+function simulate(p0, save, annual, n) {
+  const r = Math.pow(1 + annual / 100, 1 / 12) - 1;
+  const path = [p0]; let v = p0;
+  for (let i = 0; i < n; i++) { v = v * (1 + r) + save; path.push(v); }
+  return path;
+}
+function requiredSaving(target, p0, annual, n) {
+  const r = Math.pow(1 + annual / 100, 1 / 12) - 1;
+  const grown = p0 * Math.pow(1 + r, n);
+  const factor = r === 0 ? n : (Math.pow(1 + r, n) - 1) / r;
+  return (target - grown) / factor;
+}
+let goalPath = [], goalTarget = 0;
+
+function drawGoal() {
+  const n = monthsUntil(document.getElementById('gDate').value);
+  const target = +document.getElementById('gTarget').value;
+  const p0 = +document.getElementById('gNow').value;
+  const save = +document.getElementById('gSave').value;
+  const rate = +document.getElementById('gRate').value;
+  const stockPct = +document.getElementById('gStock').value;
+
+  const path = simulate(p0, save, rate, n);
+  const end = path[n], gap = end - target;
+  goalPath = path; goalTarget = target;
+
+  document.getElementById('goalSub').textContent =
+    `${n}개월 후 · 월 ${won(save)}만원 저축 · 연 ${rate}% 가정`;
+  document.getElementById('goalFig').textContent = eok(end);
+  document.getElementById('goalUnit').textContent = `목표 ${eok(target)}`;
+
+  const need = requiredSaving(target, p0, rate, n);
+  const v = document.getElementById('goalVerdict');
+  v.innerHTML = gap >= 0
+    ? `<div class="warnbox okbox"><span class="status"><span class="dot" style="background:var(--good)"></span>
+       <b>목표 초과 ${eok(gap)}</b></span> — 현재 계획대로면 도달합니다. 월 저축을
+       ${won(Math.max(0, need))}만원까지 줄여도 목표에 맞습니다.</div>`
+    : `<div class="warnbox critbox"><span class="status"><span class="dot" style="background:var(--critical)"></span>
+       <b>부족 ${eok(-gap)}</b></span> — 목표를 맞추려면 월 저축을 <b>${won(need)}만원</b>
+       (현재 대비 +${won(need - save)}만원)으로 올리거나, 목표 시점을 늦추거나 금액을 낮춰야 합니다.</div>`;
+
+  // 1~2년 내 필요 자금의 주식 비중 경고
+  const stockAmt = end * stockPct / 100;
+  if (n <= 30 && stockPct >= 30) {
+    v.innerHTML += `<div class="warnbox"><span class="status">
+      <span class="dot" style="background:var(--warning)"></span><b>변동성 경고</b></span> —
+      ${n}개월 뒤 써야 할 돈의 ${stockPct}%(약 ${eok(stockAmt)})가 주식입니다.
+      주식이 30% 하락하면 목표 자산이 ${eok(stockAmt * 0.3)} 줄어 계획이 무너집니다.
+      사용 시점이 가까운 자금은 예금·파킹통장 비중을 늘리는 쪽이 계획을 지킵니다.</div>`;
+  }
+
+  // 시나리오
+  const scen = [['보수 (연 2.5%)', 2.5], [`기본 (연 ${rate}%)`, rate], ['낙관 (연 8%)', 8]];
+  document.getElementById('scenarios').innerHTML = scen.map(([lab, r]) => {
+    const e = simulate(p0, save, r, n)[n], g = e - target;
+    return `<div class="tile"><div class="k">${lab}</div><div class="v">${eok(e)}</div>
+      <div class="n ${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲ 초과' : '▼ 부족'} ${eok(Math.abs(g))}</div></div>`;
+  }).join('');
+
+  // 표로 보기
+  const rows = [];
+  for (let i = 0; i <= n; i += 6) rows.push(i);
+  if (rows[rows.length - 1] !== n) rows.push(n);
+  document.querySelector('#goalTable tbody').innerHTML = rows.map(i => {
+    const d = atMonth(i), g = path[i] - target;
+    return `<tr><td>${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}</td>
+      <td>${eok(path[i])}</td><td class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '+' : '−'}${eok(Math.abs(g))}</td></tr>`;
+  }).join('');
+
+  renderChart(path, target, n);
+}
+
+function renderChart(path, target, n) {
+  const svg = document.getElementById('chart');
+  const W = 720, H = 260, L = 52, R = 132, T = 16, B = 34;
+  const cs = getComputedStyle(document.documentElement);
+  const C = k => cs.getPropertyValue(k).trim();
+  const max = Math.max(target, ...path) * 1.08, min = 0;
+  const x = i => L + (W - L - R) * (i / n);
+  const y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
+
+  let g = '';
+  // gridlines + y ticks
+  for (let k = 0; k <= 4; k++) {
+    const v = min + (max - min) * k / 4, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${C('--grid')}" stroke-width="1"/>`;
+    g += `<text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="${C('--muted')}">${axisFmt(v)}</text>`;
+  }
+  // x ticks
+  const step = n > 24 ? 12 : 6;
+  for (let i = 0; i <= n; i += step) {
+    const d = atMonth(i);
+    g += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="${C('--muted')}">${d.getFullYear()}.${d.getMonth() + 1}</text>`;
+  }
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(min)}" y2="${y(min)}" stroke="${C('--axis')}" stroke-width="1"/>`;
+  // target reference line (직접 라벨, 시리즈 색 아님)
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(target)}" y2="${y(target)}" stroke="${C('--text-secondary')}"
+        stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  g += `<text x="${W - R + 8}" y="${y(target) + 4}" font-size="11" fill="${C('--text-secondary')}">목표 ${eok(target)}</text>`;
+  // series
+  const pts = path.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  g += `<polyline points="${pts}" fill="none" stroke="${C('--series-1')}" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<circle cx="${x(n)}" cy="${y(path[n])}" r="4.5" fill="${C('--series-1')}" stroke="${C('--surface-1')}" stroke-width="2"/>`;
+  g += `<text x="${W - R + 8}" y="${y(path[n]) + 4}" font-size="11" font-weight="600" fill="${C('--text-primary')}">${eok(path[n])}</text>`;
+  g += `<line id="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${C('--axis')}" stroke-width="1" opacity="0"/>`;
+  g += `<circle id="hov" r="5" fill="${C('--series-1')}" stroke="${C('--surface-1')}" stroke-width="2" opacity="0"/>`;
+  g += `<rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
+  svg.innerHTML = g;
+
+  const tip = document.getElementById('tip'), cross = svg.querySelector('#cross'), hov = svg.querySelector('#hov');
+  svg.querySelector('#hit').addEventListener('mousemove', e => {
+    const bb = svg.getBoundingClientRect();
+    const sx = (e.clientX - bb.left) * (W / bb.width);
+    const i = Math.min(n, Math.max(0, Math.round((sx - L) / ((W - L - R) / n))));
+    const d = atMonth(i), gapv = path[i] - target;
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', '1');
+    hov.setAttribute('cx', x(i)); hov.setAttribute('cy', y(path[i])); hov.setAttribute('opacity', '1');
+    tip.style.opacity = 1;
+    tip.innerHTML = `<b>${d.getFullYear()}.${d.getMonth() + 1}</b><br>예상 자산 ${eok(path[i])}<br>
+      <span style="color:var(--text-secondary)">목표 대비 ${gapv >= 0 ? '+' : '−'}${eok(Math.abs(gapv))}</span>`;
+    tip.style.left = Math.min(bb.width - 150, x(i) * (bb.width / W) + 12) + 'px';
+    tip.style.top = (y(path[i]) * (bb.height / H) - 10) + 'px';
+  });
+  svg.querySelector('#hit').addEventListener('mouseleave', () => {
+    tip.style.opacity = 0; cross.setAttribute('opacity', '0'); hov.setAttribute('opacity', '0');
+  });
+}
+
+/* ── 기능 1: 금리 비교 ─────────────────────────────── */
+let PARKING = [];   // data/parking.json 에서 로드
+function interest(amount, p, months) {
+  const inCap = Math.min(amount, p.cap), over = Math.max(0, amount - p.cap);
+  const yr = inCap * p.base / 100 + over * p.over / 100;
+  return yr * months / 12;
+}
+function drawRates() {
+  const seed = +document.getElementById('rSeed').value;
+  const months = +document.getElementById('rMonths').value;
+  if (!PARKING.length) {
+    document.querySelector('#rateTable tbody').innerHTML =
+      `<tr><td colspan="6" style="color:var(--muted);text-align:left">data/parking.json 이 비어 있습니다.</td></tr>`;
+    document.querySelector('#splitTable tbody').innerHTML = '';
+    document.getElementById('splitSummary').innerHTML = '';
+    return;
+  }
+  const rows = PARKING.map(p => {
+    const gross = interest(seed, p, months), net = gross * (1 - TAX);
+    return { p, gross, net, eff: seed ? gross / seed * 100 * 12 / months : 0 };
+  }).sort((a, b) => b.net - a.net);
+
+  document.querySelector('#rateTable tbody').innerHTML = rows.map(r => `
+    <tr><td>${r.p.name}</td><td>${pct(r.p.base)}</td>
+      <td>${r.p.cap > 99999 ? '한도 없음' : eok(r.p.cap)}</td>
+      <td>${pct(r.p.over)}</td>
+      <td><b>${pct(r.eff)}</b></td>
+      <td><b>${won(r.net)}만원</b></td></tr>`).join('');
+
+  // 분산 배치 (금리 높은 순으로 한도 채우기)
+  let left = seed; const alloc = [];
+  for (const p of [...PARKING].sort((a, b) => b.base - a.base)) {
+    if (left <= 0) break;
+    const put = Math.min(left, p.cap);
+    alloc.push({ p, put }); left -= put;
+  }
+  if (left > 0) alloc.push({ p: { name: '남는 금액 (배치 필요)', base: 0 }, put: left });
+
+  let totalNet = 0, warn = '';
+  document.querySelector('#splitTable tbody').innerHTML = alloc.map(a => {
+    const net = a.put * a.p.base / 100 * months / 12 * (1 - TAX);
+    totalNet += net;
+    if (a.put > 5000) warn += `<div class="warnbox"><span class="status">
+      <span class="dot" style="background:var(--warning)"></span><b>예금자보호 한도 초과</b></span> —
+      ${a.p.name}에 ${won(a.put)}만원. 한 금융기관당 원금+이자 5,000만원까지만 보호됩니다.</div>`;
+    return `<tr><td>${a.p.name}</td><td>${won(a.put)}만원</td><td>${pct(a.p.base)}</td><td>${won(net)}만원</td></tr>`;
+  }).join('');
+
+  const best = rows[0].net;
+  document.getElementById('splitSummary').innerHTML = `
+    <div class="grid g2">
+      <div class="tile"><div class="k">분산 배치 세후 이자</div><div class="v">${won(totalNet)}만원</div>
+        <div class="n">${months}개월 기준</div></div>
+      <div class="tile"><div class="k">한 상품에만 넣었을 때 최선</div><div class="v">${won(best)}만원</div>
+        <div class="n ${totalNet > best ? 'up' : ''}">${totalNet > best ? '▲ 분산이 ' + won(totalNet - best) + '만원 유리' : '차이 없음'}</div></div>
+    </div>` + warn;
+}
+
+let DEPOSITS = [];   // data/deposits.json 에서 로드
+function drawDeposits() {
+  const seed = +document.getElementById('rSeed').value;
+  const term = +document.getElementById('dTerm').value;
+  const rows = DEPOSITS.filter(d => d.term === term)
+    .sort((a, b) => b.base - a.base).slice(0, 10);
+  document.querySelector('#depTable tbody').innerHTML = rows.length
+    ? rows.map(d => {
+        const net = seed * d.base / 100 * term / 12 * (1 - TAX);
+        return `<tr><td>${d.bank}</td><td style="text-align:left">${d.product}</td>
+          <td><b>${pct(d.base)}</b></td><td>${pct(d.top)}</td><td>${won(net)}만원</td></tr>`;
+      }).join('')
+    : `<tr><td colspan="5" style="color:var(--muted);text-align:left">
+        data/deposits.json 이 없습니다. collector/collect_deposits.py 를 실행하세요.</td></tr>`;
+}
+
+/* ── 기능 2: 주식 ─────────────────────────────── */
+let MACRO = [];                              // data/macro.json 에서 로드
+let HOLD = store.get('holdings', []);        // 이 브라우저에만 저장
+let SIGNALS = [];                            // data/signals.json 에서 로드 (3주차)
+
+function drawStock() {
+  document.getElementById('macro').innerHTML = MACRO.length
+    ? MACRO.map(m => `<div class="m"><div class="k">${m.label}</div><div class="v">${m.value}</div></div>`).join('')
+    : `<span style="color:var(--muted);font-size:12.5px">data/macro.json 이 비어 있습니다. collector/collect_macro.py 를 실행하세요.</span>`;
+
+  const tb = document.querySelector('#holdTable tbody');
+  if (!HOLD.length) {
+    tb.innerHTML = `<tr><td colspan="8" style="color:var(--muted);text-align:left">아래에서 보유 종목을 추가하세요.</td></tr>`;
+    document.getElementById('holdSummary').innerHTML = '';
+  } else {
+    const tot = HOLD.reduce((s, h) => s + h.q * h.cur, 0);
+    const cost = HOLD.reduce((s, h) => s + h.q * h.avg, 0);
+    tb.innerHTML = HOLD.map((h, i) => {
+      const val = h.q * h.cur, pl = val - h.q * h.avg, r = h.avg ? pl / (h.q * h.avg) * 100 : 0;
+      return `<tr><td>${h.n}</td><td>${won(h.q)}</td><td>${won(h.avg)}</td><td>${won(h.cur)}</td>
+        <td>${won(val / 10000)}만원</td>
+        <td class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '▲' : '▼'} ${won(Math.abs(pl) / 10000)}만원 (${pct(Math.abs(r), 1)})</td>
+        <td>${tot ? pct(val / tot * 100, 1) : '—'}</td>
+        <td><button data-del="${i}" title="삭제" style="font:inherit;cursor:pointer;background:none;
+          border:none;color:var(--muted);padding:0 4px">×</button></td></tr>`;
+    }).join('');
+    const pl = tot - cost;
+    document.getElementById('holdSummary').innerHTML = `<div class="grid g3">
+      <div class="tile"><div class="k">평가금액</div><div class="v">${eok(tot / 10000)}</div></div>
+      <div class="tile"><div class="k">총 손익</div><div class="v ${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '▲' : '▼'} ${eok(Math.abs(pl) / 10000)}</div>
+        <div class="n">수익률 ${cost ? pct(pl / cost * 100, 1) : '—'}</div></div>
+      <div class="tile"><div class="k">종목 수</div><div class="v">${HOLD.length}</div>
+        <div class="n">최대 비중 ${tot ? pct(Math.max(...HOLD.map(h => h.q * h.cur)) / tot * 100, 1) : '—'}</div></div></div>`;
+    tb.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      HOLD.splice(+b.dataset.del, 1); store.set('holdings', HOLD); drawStock();
+    });
+  }
+
+  if (!SIGNALS.length) {
+    document.getElementById('signals').innerHTML =
+      `<div class="sig" style="color:var(--text-secondary)">
+        규칙 감시는 시세 수집(3주차)을 붙인 뒤 동작합니다. collector 가 data/signals.json 을 만들면
+        여기에 <b>조건 충족 여부 + 실제 수치 + 기준</b>이 표시됩니다.
+        <div class="foot">지금 이 자리에 임의의 예시 신호를 띄우지 않는 이유: 가짜 신호를 보다가
+        진짜라고 착각하는 것이 이 앱에서 가장 위험한 실패입니다.</div></div>`;
+    return;
+  }
+  document.getElementById('signals').innerHTML = SIGNALS.map(s => {
+    const hit = s.rules.filter(r => r.ok).length;
+    const col = hit === s.rules.length ? '--good' : hit > 0 ? '--warning' : '--muted';
+    return `<div class="sig">
+      <div class="head"><span class="status"><span class="dot" style="background:var(${col})"></span></span>
+        <span class="name">${s.n}</span>
+        <span class="count">조건 ${s.rules.length}개 중 <b>${hit}개</b> 충족</span></div>
+      ${s.rules.map(r => `<div class="rule">
+        <span style="color:var(${r.ok ? '--good' : '--muted'})">${r.ok ? '✓' : '✗'}</span>
+        <span>${r.t}</span><span class="base">기준 ${r.base}</span>
+        <span class="act">${r.act}</span></div>`).join('')}
+      <div class="foot">근거 기간 ${s.from || '—'} ~ ${s.to || '—'} · 종가 기준</div></div>`;
+  }).join('');
+}
+
+/* ── 데이터 로드 ─────────────────────────────── */
+const GOAL_IDS = ['gDate','gTarget','gNow','gSave','gRate','gStock'];
+const RATE_IDS = ['rSeed','rMonths'];
+
+async function loadJSON(path) {
+  const res = await fetch(path, { cache: 'no-store' });
+  if (!res.ok) throw new Error(path + ' ' + res.status);
+  return res.json();
+}
+function daysSince(iso) {
+  if (!iso) return null;
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+}
+async function loadData() {
+  const notice = document.getElementById('dataNotice');
+  const badge = document.getElementById('freshBadge');
+  let meta = null, failed = [];
+
+  try { meta = await loadJSON('../data/meta.json'); } catch { failed.push('meta.json'); }
+  try { PARKING = (await loadJSON('../data/parking.json')).products || []; } catch { failed.push('parking.json'); }
+  try { MACRO = (await loadJSON('../data/macro.json')).items || []; } catch { failed.push('macro.json'); }
+  try { DEPOSITS = (await loadJSON('../data/deposits.json')).products || []; } catch { failed.push('deposits.json'); }
+  try { SIGNALS = (await loadJSON('../data/signals.json')).signals || []; } catch { /* 3주차 예정 — 조용히 넘김 */ }
+
+  const parkAge = daysSince(meta?.parking?.updated);
+  document.getElementById('parkBadge').textContent = meta?.parking?.updated
+    ? `갱신 ${meta.parking.updated}${parkAge >= 3 ? ` · ${parkAge}일 경과` : ''}${meta.parking.sample ? ' · 예시 데이터' : ''}`
+    : '갱신일 없음 · 예시 데이터';
+  document.getElementById('macroBadge').textContent = meta?.macro?.updated
+    ? `갱신 ${meta.macro.updated}` : '수집 전';
+  document.getElementById('depBadge').textContent = meta?.deposits?.updated
+    ? `갱신 ${meta.deposits.updated}` : '수집 전';
+
+  if (location.protocol === 'file:') {
+    badge.textContent = '데이터 로드 불가';
+    notice.innerHTML = `<b>file:// 로 직접 열면 브라우저가 data/*.json 을 읽지 못합니다.</b>
+      프로젝트 루트에서 <code>python3 -m http.server 8000</code> 을 실행하고
+      <code>http://localhost:8000/web/</code> 로 접속하세요.`;
+    return;
+  }
+  if (failed.length) {
+    badge.textContent = '일부 데이터 없음';
+    notice.innerHTML = `<b>불러오지 못한 파일: ${failed.join(', ')}</b>
+      collector 스크립트를 아직 실행하지 않았다면 정상입니다. README 의 2단계를 참고하세요.`;
+    return;
+  }
+  const stale = Math.max(parkAge ?? 0, daysSince(meta?.macro?.updated) ?? 0);
+  badge.textContent = `데이터 갱신 ${meta?.macro?.updated || meta?.parking?.updated || '—'}`;
+  notice.innerHTML = stale >= 3
+    ? `<b>데이터가 ${stale}일 낡았습니다.</b> 수집 워크플로가 실패했을 수 있으니 GitHub Actions 로그를 확인하세요.`
+    : `데이터 정상. 파킹통장 금리는 수동 큐레이션 값이므로 실제 가입 전 은행 공시를 반드시 확인하세요.`;
+}
+
+/* ── 초기화 ─────────────────────────────── */
+function restoreInputs() {
+  const saved = store.get('inputs', {});
+  [...GOAL_IDS, ...RATE_IDS].forEach(id => { if (saved[id] != null) document.getElementById(id).value = saved[id]; });
+  if (!saved.gDate) {                                    // 기본 목표 시점: 18개월 뒤
+    const d = atMonth(18);
+    document.getElementById('gDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+}
+function saveInputs() {
+  const o = {};
+  [...GOAL_IDS, ...RATE_IDS].forEach(id => o[id] = document.getElementById(id).value);
+  store.set('inputs', o);
+}
+GOAL_IDS.forEach(id => document.getElementById(id).addEventListener('input', () => { drawGoal(); saveInputs(); }));
+RATE_IDS.forEach(id => document.getElementById(id).addEventListener('input', () => { drawRates(); drawDeposits(); saveInputs(); }));
+document.getElementById('dTerm').addEventListener('change', drawDeposits);
+document.getElementById('hAdd').onclick = () => {
+  const n = document.getElementById('hName').value.trim();
+  const q = +document.getElementById('hQty').value, avg = +document.getElementById('hAvg').value,
+        cur = +document.getElementById('hCur').value;
+  if (!n || !q || !avg || !cur) { alert('종목명·수량·평균단가·현재가를 모두 입력하세요.'); return; }
+  HOLD.push({ n, q, avg, cur }); store.set('holdings', HOLD);
+  ['hName','hQty','hAvg','hCur'].forEach(i => document.getElementById(i).value = '');
+  drawStock();
+};
+restoreInputs();
+drawGoal(); drawRates(); drawDeposits(); drawStock();
+window.addEventListener('resize', () => drawGoal());
+loadData().then(() => { drawRates(); drawDeposits(); drawStock(); });
+</script>
+</body>
+</html>
