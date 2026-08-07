@@ -34,11 +34,13 @@ interface PrefsState {
   toggleTheme: () => void
 }
 
+// 예시값이다. 실제 수치를 여기 넣지 않는다 — 저장소가 공개되면 그대로 노출된다.
+// 사용자 입력은 localStorage 에만 남으므로 이 기본값은 첫 방문 화면을 채우는 용도다.
 const defaultGoal = (): GoalInputs => ({
   targetMonth: ymValue(addMonths(baseMonth(), 18)),
-  targetManwon: 15000,
-  currentAssetsManwon: 8000,
-  monthlySaveManwon: 300,
+  targetManwon: 10000,
+  currentAssetsManwon: 5000,
+  monthlySaveManwon: 100,
   annualRatePct: 5,
   stockSharePct: 45,
 })
@@ -47,7 +49,7 @@ export const usePrefs = create<PrefsState>()(
   persist(
     (set) => ({
       goal: defaultGoal(),
-      seedManwon: 8000,
+      seedManwon: 5000,
       parkingMonths: 12,
       depositTerm: 12,
       holdings: [],
