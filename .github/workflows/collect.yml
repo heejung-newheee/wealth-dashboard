@@ -25,16 +25,23 @@ jobs:
           FSS_API_KEY: ${{ secrets.FSS_API_KEY }}
         run: python3 collector/collect_deposits.py
 
+      # 은행연합회 공시 스크래핑. 인증키가 필요 없습니다.
+      - name: 파킹통장 수집
+        run: python3 collector/collect_parking.py
+
       - name: 거시지표 수집
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
         run: python3 collector/collect_macro.py
 
+      # always() 인 이유: 수집원이 셋이라 하나가 실패해도 나머지가 가져온 값은 커밋해야
+      # 합니다. 실패한 단계는 그대로 빨갛게 남으므로 실패가 묻히지는 않습니다.
       - name: 변경분 커밋
+        if: always()
         run: |
           git config user.name  "collector"
           git config user.email "collector@users.noreply.github.com"
-          git add data/
+          git add public/data/
           git diff --staged --quiet && echo "변경 없음" && exit 0
           git commit -m "chore(data): 자동 수집 $(date -u +%Y-%m-%d)"
           git push
