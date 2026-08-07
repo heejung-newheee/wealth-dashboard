@@ -16,7 +16,7 @@ from pathlib import Path
 API = "https://finlife.fss.or.kr/finlifeapi/depositProductsSearch.json"
 # 020000 은행 / 030300 저축은행. 필요하면 030200(여신전문), 050000(보험), 060000(금융투자) 추가
 GROUPS = ["020000", "030300"]
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "public" / "data"
 
 
 def fetch(key: str, group: str, page: int) -> dict:

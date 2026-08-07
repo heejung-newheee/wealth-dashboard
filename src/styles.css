@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* 테마 토글은 <html data-theme="dark"> 로 제어한다 (OS 설정보다 우선) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── 원시 토큰 ──────────────────────────────────────────────
+   라이트/다크 모두 검증된 값이다. 대비·CVD 분리 검사를 통과한 조합이므로
+   색을 바꿀 때는 검증을 다시 돌려야 한다. */
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --plane: #f9f9f7;
+  --ink-primary: #0b0b0b;
+  --ink-secondary: #52514e;
+  --ink-muted: #898781;
+  --line-grid: #e1e0d9;
+  --line-axis: #c3c2b7;
+  --line-border: rgba(11, 11, 11, 0.1);
+  --series-1: #2a78d6;
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
+  --delta-up: #006300;
+  --wash: rgba(42, 120, 214, 0.08);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --plane: #0d0d0d;
+  --ink-primary: #ffffff;
+  --ink-secondary: #c3c2b7;
+  --ink-muted: #898781;
+  --line-grid: #2c2c2a;
+  --line-axis: #383835;
+  --line-border: rgba(255, 255, 255, 0.1);
+  --series-1: #3987e5;
+  --delta-up: #0ca30c;
+  --wash: rgba(57, 135, 229, 0.14);
+}
+
+/* ── Tailwind 유틸리티로 노출 ────────────────────────────────
+   var() 를 그대로 넘겨 다크 전환이 CSS 캐스케이드로 처리되게 한다.
+   (JS 재렌더링 없이 색이 바뀌고, Recharts 의 stroke/fill 에도 같은 값을 쓴다) */
+@theme inline {
+  --color-surface: var(--surface-1);
+  --color-plane: var(--plane);
+  --color-ink: var(--ink-primary);
+  --color-ink-soft: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-grid: var(--line-grid);
+  --color-axis: var(--line-axis);
+  --color-hairline: var(--line-border);
+  --color-series-1: var(--series-1);
+  --color-good: var(--status-good);
+  --color-warning: var(--status-warning);
+  --color-critical: var(--status-critical);
+  --color-up: var(--delta-up);
+  --color-wash: var(--wash);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--plane);
+  color: var(--ink-primary);
+}
+
+/* 숫자 열 정렬용 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

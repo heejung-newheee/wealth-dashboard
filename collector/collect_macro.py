@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 BASE = "https://ecos.bok.or.kr/api/StatisticSearch"
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "public" / "data"
 
 # label, 통계표코드, 주기(D/M/Q/A), 항목코드, 표시 접미사
 SERIES = [
