@@ -114,8 +114,11 @@ Node 20.19+ 또는 22.12+ 필요 (Vite 8 요구사항).
    `.git/*.lock`, `.git/objects/*/tmp_obj_*` 가 남아 있을 수 있다. git 이 실패하면
    `rm -f .git/HEAD.lock .git/index.lock .git/objects/maintenance.lock .git/objects/*/tmp_obj_*`
    를 한 번 실행한다.
-5. **저장소는 private 이어야 한다.** 보유 종목은 브라우저에만 저장되지만 목표 금액·시드 규모는
-   저장소에서 유추 가능하다.
+5. **저장소는 현재 public 이다.** 보유 종목은 브라우저에만 저장되지만, 초기 커밋(`3ab73b2` 의
+   `web/index.html`)과 `src/lib/finance.test.ts` 에는 실제 목표 금액·시드 규모가 남아 있어
+   저장소에서 유추 가능하다. 사용자가 위험을 인지한 뒤 public 유지를 선택했으므로 이 결정을
+   다시 꺼내지 말 것. 다만 **새로 커밋하는 코드에는 실제 금액을 넣지 않는다** —
+   `usePrefs.ts` 의 기본값은 예시값이다.
 
 ## 다음 작업 순서
 
@@ -131,9 +134,15 @@ Node 20.19+ 또는 22.12+ 필요 (Vite 8 요구사항).
 
 ## 배포
 
-Cloudflare Pages. 빌드 `npm run build`, 출력 `dist`.
-`public/_redirects` 의 `/* /index.html 200` 이 SPA fallback 을 처리한다 —
-없으면 `/rates` 주소를 직접 열었을 때 404.
+**실제 배포처는 Vercel** 이다. 빌드 `npm run build`, 출력 `dist`.
+
+SPA fallback 설정이 배포처마다 다르다. 둘 다 넣어두었으니 지우지 말 것 —
+없는 쪽으로 옮기면 `/rates` 주소를 직접 열었을 때 404 가 난다.
+
+| 배포처 | 파일 | 비고 |
+|---|---|---|
+| Vercel (현재) | `vercel.json` 의 `rewrites` | 정적 파일이 먼저 매칭되므로 `/data/*.json` 은 영향 없다 |
+| Cloudflare Pages | `public/_redirects` 의 `/* /index.html 200` | Vercel 은 이 파일을 무시한다 |
 
 GitHub Actions 는 `collect.yml`(매일) 과 `keepalive.yml`(매월). keepalive 는
 저장소 무활동 60일 후 스케줄 워크플로가 자동 비활성화되는 것을 막는 용도다.

@@ -88,14 +88,15 @@ python3 collector/collect_parking.py
 
 ## 3. 배포
 
-1. **private 저장소**로 push 하세요. 보유 종목은 브라우저에만 저장되지만, 목표 금액·시드 규모는
-   저장소를 보면 유추할 수 있습니다.
+1. 저장소를 push 하세요. 보유 종목은 브라우저에만 저장되지만, 목표 금액·시드 규모는
+   저장소를 보면 유추할 수 있습니다. 이 값이 노출되면 곤란하다면 **private 저장소**를 쓰세요.
 2. 저장소 Settings → Secrets and variables → Actions 에 `FSS_API_KEY`, `ECOS_API_KEY` 등록
-3. Cloudflare Pages 에서 저장소 연결
+3. Vercel 또는 Cloudflare Pages 에서 저장소 연결
    - 빌드 명령: `npm run build`
    - 출력 디렉터리: `dist`
-   - `public/_redirects` 가 SPA fallback(`/* /index.html 200`)을 처리합니다. 이 파일이 없으면
-     `/rates` 주소를 직접 열었을 때 404 가 납니다.
+   - SPA fallback 파일이 배포처마다 다릅니다. Vercel 은 `vercel.json` 의 `rewrites`,
+     Cloudflare Pages 는 `public/_redirects` 를 봅니다. 둘 다 들어 있으니 지우지 마세요 —
+     해당하는 파일이 없으면 `/rates` 주소를 직접 열었을 때 404 가 납니다.
 4. Actions 탭에서 `collect` 워크플로를 한 번 수동 실행해 커밋이 되는지 확인
 
 ### 알아둘 것
@@ -103,7 +104,8 @@ python3 collector/collect_parking.py
 - 스케줄 워크플로는 **저장소 활동이 60일간 없으면 자동 비활성화**됩니다. `keepalive.yml` 이 매월
   빈 커밋으로 타이머를 초기화합니다.
 - GitHub Actions cron 은 혼잡 시 수십 분 지연됩니다. 장중 실시간 알림 용도로는 쓰지 마세요.
-- Actions 무료 한도는 private 저장소 월 2,000분. 이 프로젝트는 월 60분 내외입니다.
+- Actions 는 public 저장소면 무료입니다. private 이면 월 2,000분 한도이고, 이 프로젝트는
+  월 60분 내외라 어느 쪽이든 여유가 있습니다.
 
 ## 4. 다음 단계
 
